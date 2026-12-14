@@ -1,0 +1,17 @@
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Exported text art
+textart_*.png
+textart_*.jpg
+textart_*.jpeg
+
+# Logs
+*.log

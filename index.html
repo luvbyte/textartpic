@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TEAT — ASCII Image Text Renderer</title>
+    <meta
+      name="description"
+      content="Convert any image into colorful ASCII text art, right in your browser. No uploads, no server — everything runs locally."
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        TEAT<span class="accent">_</span
+        ><span class="sub">ascii image text renderer</span>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="layout">
+        <!-- ===================== Controls (own scroll area) ===================== -->
+        <aside id="options" aria-label="Rendering options">
+          <!-- 1 · Image -->
+          <section class="panel">
+            <div class="panel-body">
+              <h2>1 · Image</h2>
+              <div
+                id="dropzone"
+                tabindex="0"
+                role="button"
+                aria-label="Drop an image here or click to browse"
+                class="dropzone"
+              >
+                <p class="icon">🖼️</p>
+                <p class="title">Drop an image here, or click to browse</p>
+                <p class="sub">
+                  PNG · JPG · WebP · GIF — or press Ctrl+V to paste
+                </p>
+              </div>
+              <input
+                id="fileInput"
+                type="file"
+                accept="image/*"
+                class="hidden"
+                aria-label="Choose an image file"
+              />
+              <div class="source-row">
+                <img id="thumb" alt="Source thumbnail" class="thumb hidden" />
+                <div class="source-info">
+                  <p id="fileName" class="name">No image yet</p>
+                  <p id="fileMeta" class="meta">Try the sample photo →</p>
+                </div>
+                <button id="sampleBtn" type="button" class="btn btn-sm">
+                  Sample photo
+                </button>
+              </div>
+              <div class="orient-row" aria-label="Image orientation">
+                <button
+                  id="rotateBtn"
+                  type="button"
+                  class="btn btn-outline btn-xs"
+                  title="Rotate 90° clockwise"
+                >
+                  ⟳ Rotate
+                </button>
+                <button
+                  id="flipHBtn"
+                  type="button"
+                  class="btn btn-outline btn-xs"
+                  title="Flip horizontally"
+                >
+                  ⇄ Flip H
+                </button>
+                <button
+                  id="flipVBtn"
+                  type="button"
+                  class="btn btn-outline btn-xs"
+                  title="Flip vertically"
+                >
+                  ⇅ Flip V
+                </button>
+                <button
+                  id="resetOrientBtn"
+                  type="button"
+                  class="btn btn-outline btn-xs"
+                  title="Reset orientation"
+                >
+                  Reset
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2 · Mode -->
+          <section class="panel">
+            <div class="panel-body">
+              <h2>2 · Rendering mode</h2>
+              <div class="field">
+                <label for="mode">Mode</label>
+                <select id="mode" class="select">
+                  <option value="color-text" selected>
+                    🎨 Color text — your words, image colors
+                  </option>
+                  <option value="density">
+                    ▦ Density — glyph ramp by brightness
+                  </option>
+                  <option value="blocks">
+                    █ Blocks — smooth block shading
+                  </option>
+                </select>
+              </div>
+
+              <div id="modeColorText" class="stack">
+                <div class="field">
+                  <label for="text">Text to render</label>
+                  <textarea
+                    id="text"
+                    rows="2"
+                    class="textarea mono"
+                    placeholder="Hello World"
+                  >
+Hello World</textarea
+                  >
+                  <span class="hint"
+                    >Spaces are kept exactly as typed — leading, multiple, and
+                    trailing spaces all take up cells.</span
+                  >
+                </div>
+                <div class="switch-row">
+                  <span>Repeat text to fill </span>
+                  <input
+                    id="repeat"
+                    type="checkbox"
+                    class="toggle"
+                    checked
+                    aria-label="Repeat text"
+                  />
+                </div>
+                <div class="field">
+                  <label for="repeatEnd"
+                    >Separator after each repeat
+                    <span class="dim">(optional)</span></label
+                  >
+                  <input
+                    id="repeatEnd"
+                    type="text"
+                    maxlength="4"
+                    class="input mono"
+                    placeholder="e.g. / or ♥"
+                  />
+                </div>
+                <div class="switch-row">
+                  <span>Don't clean text </span>
+                  <input
+                    id="noClean"
+                    type="checkbox"
+                    class="toggle"
+                    aria-label="Disable text cleaning"
+                  />
+                </div>
+              </div>
+
+              <div id="modeDensity" class="stack hidden">
+                <div class="field">
+                  <label for="glyphPreset">Ramp preset</label>
+                  <select id="glyphPreset" class="select">
+                    <option value=" .:-=+*#%@" selected>
+                      Classic · .:-=+*#%@
+                    </option>
+                    <option
+                      value=" .'`^\&quot;,:;Il!i&gt;~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&amp;8%B@$"
+                    >
+                      Detailed ASCII
+                    </option>
+                    <option value=" .oO#@">Dots</option>
+                    <option value=" .#">Minimal · .#</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="glyphs"
+                    >Glyph ramp <span class="dim">(light → dark)</span></label
+                  >
+                  <input
+                    id="glyphs"
+                    type="text"
+                    class="input mono"
+                    value=" .:-=+*#%@"
+                  />
+                </div>
+              </div>
+
+              <div id="modeBlocks" class="stack hidden">
+                <div class="field">
+                  <label for="blocksPreset">Block preset</label>
+                  <select id="blocksPreset" class="select">
+                    <option value=" ░▒▓█" selected>Shades ░▒▓█</option>
+                    <option value=" ·▂▄▆█">Rising bars ·▂▄▆█</option>
+                    <option value=" ░░▒▒▓▓██">Double shades</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="blocksGlyphs"
+                    >Block glyphs <span class="dim">(light → dark)</span></label
+                  >
+                  <input
+                    id="blocksGlyphs"
+                    type="text"
+                    class="input mono"
+                    value=" ░▒▓█"
+                  />
+                </div>
+              </div>
+
+              <div id="rampOptions" class="stack hidden">
+                <div class="switch-row">
+                  <span
+                    >Invert ramp
+                    <span class="dim">(dark ↔ light glyphs)</span></span
+                  >
+                  <input
+                    id="invertRamp"
+                    type="checkbox"
+                    class="toggle"
+                    aria-label="Invert glyph ramp"
+                  />
+                </div>
+              </div>
+
+              <div class="presets" aria-label="Presets">
+                <span class="presets-label">Presets from the README:</span>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-xs"
+                  data-preset="hello"
+                >
+                  Hello World ×120
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-xs"
+                  data-preset="density"
+                >
+                  Density ×100
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-xs"
+                  data-preset="blocks"
+                >
+                  Blocks ×80
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-xs"
+                  data-preset="love"
+                >
+                  “love” repeat ×140
+                </button>
+                <button
+                  type="button"
+                  id="randomBtn"
+                  class="btn btn-outline btn-xs"
+                >
+                  🎲 Surprise me
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3 · Grid & font -->
+          <section class="panel">
+            <div class="panel-body">
+              <h2>3 · Grid &amp; font</h2>
+
+              <div>
+                <div class="label-row">
+                  <label for="cols">Columns </label>
+                  <input
+                    id="colsNum"
+                    type="number"
+                    min="10"
+                    max="400"
+                    value="120"
+                    class="input input-num"
+                    aria-label="Columns (number)"
+                  />
+                </div>
+                <input
+                  id="cols"
+                  type="range"
+                  min="10"
+                  max="400"
+                  step="1"
+                  value="120"
+                  class="range"
+                />
+              </div>
+
+              <div class="switch-row">
+                <span
+                  >Auto rows <span class="dim">(keep aspect ratio)</span></span
+                >
+                <input
+                  id="autoRows"
+                  type="checkbox"
+                  class="toggle"
+                  checked
+                  aria-label="Auto rows"
+                />
+              </div>
+              <div id="rowsWrap" class="hidden">
+                <div class="label-row">
+                  <label for="rows">Rows </label>
+                  <input
+                    id="rowsNum"
+                    type="number"
+                    min="10"
+                    max="400"
+                    value="90"
+                    class="input input-num"
+                    aria-label="Rows (number)"
+                  />
+                </div>
+                <input
+                  id="rows"
+                  type="range"
+                  min="10"
+                  max="400"
+                  step="1"
+                  value="90"
+                  class="range"
+                />
+              </div>
+
+              <div class="field">
+                <label for="fontFamily">Font </label>
+                <select id="fontFamily" class="select mono">
+                  <option
+                    value="ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
+                    selected
+                  >
+                    System monospace
+                  </option>
+                  <option value="'Courier New', Courier, monospace">
+                    Courier New
+                  </option>
+                  <option value="Consolas, 'Lucida Console', monospace">
+                    Consolas
+                  </option>
+                  <option value="Menlo, Monaco, monospace">
+                    Menlo / Monaco
+                  </option>
+                  <option value="ui-monospace, monospace" data-custom="1">
+                    Custom font file…
+                  </option>
+                </select>
+              </div>
+              <input
+                id="fontFile"
+                type="file"
+                accept=".ttf,.otf,.woff,.woff2"
+                class="hidden"
+                aria-label="Custom font file"
+              />
+
+              <div class="switch-row">
+                <span>Prefer bold </span>
+                <input
+                  id="preferBold"
+                  type="checkbox"
+                  class="toggle"
+                  checked
+                  aria-label="Prefer bold font"
+                />
+              </div>
+
+              <div class="switch-row">
+                <span>Auto font size </span>
+                <input
+                  id="autoFontSize"
+                  type="checkbox"
+                  class="toggle"
+                  checked
+                  aria-label="Auto font size"
+                />
+              </div>
+              <div id="fontSizeWrap" class="hidden">
+                <div class="label-row">
+                  <label for="fontSize">Font size (px)</label>
+                  <span id="fontSizeVal" class="badge">16</span>
+                </div>
+                <input
+                  id="fontSize"
+                  type="range"
+                  min="4"
+                  max="72"
+                  step="1"
+                  value="16"
+                  class="range"
+                />
+              </div>
+
+              <div class="grid-2">
+                <div>
+                  <div class="label-row">
+                    <label for="colPad">Col pad</label
+                    ><span id="colPadVal" class="badge">0</span>
+                  </div>
+                  <input
+                    id="colPad"
+                    type="range"
+                    min="0"
+                    max="10"
+                    step="1"
+                    value="0"
+                    class="range"
+                  />
+                </div>
+                <div>
+                  <div class="label-row">
+                    <label for="rowPad">Row pad</label
+                    ><span id="rowPadVal" class="badge">0</span>
+                  </div>
+                  <input
+                    id="rowPad"
+                    type="range"
+                    min="0"
+                    max="10"
+                    step="1"
+                    value="0"
+                    class="range"
+                  />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="flow">Text flow</label>
+                <select id="flow" class="select">
+                  <option value="row" selected>
+                    Row → left-to-right, top-to-bottom
+                  </option>
+                  <option value="col">
+                    Column → top-to-bottom, left-to-right
+                  </option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4 · Tone -->
+          <section class="panel">
+            <div class="panel-body">
+              <h2>4 · Tone &amp; color</h2>
+
+              <div>
+                <div class="label-row">
+                  <label for="gamma"
+                    >Gamma
+                    <span class="dim">(&lt;1 brightens midtones)</span></label
+                  ><span id="gammaVal" class="badge">0.90</span>
+                </div>
+                <input
+                  id="gamma"
+                  type="range"
+                  min="0.3"
+                  max="2"
+                  step="0.05"
+                  value="0.9"
+                  class="range"
+                />
+              </div>
+              <div>
+                <div class="label-row">
+                  <label for="preBrighten">Pre-brighten</label
+                  ><span id="preBrightenVal" class="badge">1.15</span>
+                </div>
+                <input
+                  id="preBrighten"
+                  type="range"
+                  min="0.5"
+                  max="2"
+                  step="0.05"
+                  value="1.15"
+                  class="range"
+                />
+              </div>
+              <div>
+                <div class="label-row">
+                  <label for="brightness">Brightness</label
+                  ><span id="brightnessVal" class="badge">1.00</span>
+                </div>
+                <input
+                  id="brightness"
+                  type="range"
+                  min="0.5"
+                  max="2"
+                  step="0.05"
+                  value="1"
+                  class="range"
+                />
+              </div>
+              <div>
+                <div class="label-row">
+                  <label for="contrast">Contrast</label
+                  ><span id="contrastVal" class="badge">1.00</span>
+                </div>
+                <input
+                  id="contrast"
+                  type="range"
+                  min="0.4"
+                  max="2"
+                  step="0.05"
+                  value="1"
+                  class="range"
+                />
+              </div>
+              <div>
+                <div class="label-row">
+                  <label for="saturation">Saturation</label
+                  ><span id="saturationVal" class="badge">1.00</span>
+                </div>
+                <input
+                  id="saturation"
+                  type="range"
+                  min="0"
+                  max="2"
+                  step="0.05"
+                  value="1"
+                  class="range"
+                />
+              </div>
+              <div class="field">
+                <label for="colorMode">Color mode</label>
+                <select id="colorMode" class="select">
+                  <option value="image" selected>Image colors</option>
+                  <option value="single">
+                    Single ink color (by luminance)
+                  </option>
+                  <option value="sepia">Sepia / vintage</option>
+                </select>
+              </div>
+              <div id="inkWrap" class="field hidden">
+                <label for="inkColor">Ink color</label>
+                <input
+                  id="inkColor"
+                  type="color"
+                  value="#7c8cff"
+                  class="input"
+                  aria-label="Ink color"
+                />
+              </div>
+              <div>
+                <div class="label-row">
+                  <label for="cellUnderlay"
+                    >Cell underlay
+                    <span class="dim">(soft cell fill)</span></label
+                  ><span id="cellUnderlayVal" class="badge">0.15</span>
+                </div>
+                <input
+                  id="cellUnderlay"
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value="0.15"
+                  class="range"
+                />
+              </div>
+
+              <div class="field">
+                <label for="resizeFilter">Downsample filter</label>
+                <select id="resizeFilter" class="select">
+                  <option value="bicubic" selected>
+                    Bicubic (browser high quality)
+                  </option>
+                  <option value="lanczos">
+                    Lanczos (browser high quality)
+                  </option>
+                  <option value="bilinear">Bilinear (medium)</option>
+                  <option value="nearest">Nearest neighbor (pixelated)</option>
+                </select>
+              </div>
+
+              <div class="switch-row">
+                <span>Invert colors </span>
+                <input
+                  id="invert"
+                  type="checkbox"
+                  class="toggle"
+                  aria-label="Invert colors"
+                />
+              </div>
+              <div class="switch-row">
+                <span>Grayscale </span>
+                <input
+                  id="grayscale"
+                  type="checkbox"
+                  class="toggle"
+                  aria-label="Grayscale"
+                />
+              </div>
+
+              <div class="bg-row">
+                <div class="field">
+                  <label for="background">Background </label>
+                  <input
+                    id="background"
+                    type="color"
+                    value="#000000"
+                    class="input"
+                    aria-label="Background color"
+                  />
+                </div>
+                <div class="switch-row">
+                  <span>Transparent <span class="dim">(PNG)</span></span>
+                  <input
+                    id="transparentBg"
+                    type="checkbox"
+                    class="toggle"
+                    aria-label="Transparent background"
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 5 · Export -->
+          <section class="panel">
+            <div class="panel-body">
+              <h2>5 · Export</h2>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="exportFormat">Format</label>
+                  <select id="exportFormat" class="select">
+                    <option value="png" selected>PNG</option>
+                    <option value="jpeg">JPG</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="upscale">Upscale </label>
+                  <select id="upscale" class="select">
+                    <option value="1" selected>1×</option>
+                    <option value="2">2×</option>
+                    <option value="3">3×</option>
+                  </select>
+                </div>
+              </div>
+              <div class="switch-row">
+                <span
+                  >Export frame
+                  <span class="dim">(border in background color)</span></span
+                >
+                <input
+                  id="frame"
+                  type="checkbox"
+                  class="toggle"
+                  aria-label="Export frame"
+                />
+              </div>
+              <div id="frameWrap" class="hidden">
+                <div class="label-row">
+                  <label for="frameSize">Frame size (px)</label
+                  ><span id="frameSizeVal" class="badge">24</span>
+                </div>
+                <input
+                  id="frameSize"
+                  type="range"
+                  min="0"
+                  max="120"
+                  step="2"
+                  value="24"
+                  class="range"
+                />
+              </div>
+              <button
+                id="downloadBtn"
+                type="button"
+                class="btn btn-primary btn-block"
+                disabled
+              >
+                ⬇ Download text art
+              </button>
+              <button
+                id="copyBtn"
+                type="button"
+                class="btn btn-outline btn-block"
+                disabled
+              >
+                Copy image to clipboard
+              </button>
+              <button
+                id="copyTextBtn"
+                type="button"
+                class="btn btn-outline btn-block"
+                disabled
+              >
+                Copy as plain text
+              </button>
+              <button
+                id="downloadTxtBtn"
+                type="button"
+                class="btn btn-outline btn-block"
+                disabled
+              >
+                ⬇ Download .txt
+              </button>
+              <p id="errorBox" role="alert" class="error hidden"></p>
+            </div>
+          </section>
+        </aside>
+
+        <!-- ===================== Preview (fixed, never scrolls) ===================== -->
+        <section class="preview-pane" aria-label="Preview">
+          <div class="preview-head">
+            <h1>Preview</h1>
+            <span id="stats" class="badge badge-outline mono">—</span>
+            <span id="renderState" class="badge mono hidden">rendering…</span>
+            <button
+              id="viewToggle"
+              type="button"
+              class="btn btn-outline btn-sm"
+              title="Toggle between the text-art result and the original image"
+            >
+              👁 Original
+            </button>
+          </div>
+
+          <div class="preview-card">
+            <div class="preview-body">
+              <div id="emptyState" class="empty-state">
+                <p class="logo">TEAT<span class="accent">_</span></p>
+                <p class="glyphs">. : - = + * # % @ &nbsp;█ ▓ ▒ ░</p>
+                <p class="msg">
+                  Drop an image — or click <strong>Sample photo</strong> —<br />
+                  and watch it turn into colorful text art, live.
+                </p>
+              </div>
+              <canvas
+                id="preview"
+                class="hidden"
+                aria-label="Text art preview"
+              ></canvas>
+              <img id="originalPreview" class="hidden" alt="Original image" />
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
